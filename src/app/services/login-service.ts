@@ -2,7 +2,6 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
-
 export interface Employe {
   id: number;
   nom: string;
@@ -12,12 +11,10 @@ export interface Employe {
   genre: string;
   etat: string;
 }
-
 interface LoginResponse {
   token: string;
   user: Employe;
 }
-
 @Injectable({
   providedIn: 'root',
 })
@@ -26,13 +23,10 @@ export class LoginService {
   private authUrl = 'http://localhost:8080/api/auth';
   private currentUserSubject = new BehaviorSubject<Employe | null>(this.getInitialUser());
   public currentUser$ = this.currentUserSubject.asObservable();
-
   constructor(private http: HttpClient) { }
-
   getAllEmployes(): Observable<Employe[]> {
     return this.http.get<Employe[]>(this.apiUrl);
   }
-
   private getInitialUser(): Employe | null {
     if (typeof window !== 'undefined') {
       const storedUser = localStorage.getItem('currentEmploye');
@@ -40,18 +34,15 @@ export class LoginService {
     }
     return null;
   }
-
   getCurrentUser(): Employe | null {
     return this.currentUserSubject.value;
   }
-
   setCurrentUser(user: Employe): void {
     if (typeof window !== 'undefined') {
       localStorage.setItem('currentEmploye', JSON.stringify(user));
     }
     this.currentUserSubject.next(user);
   }
-
   clearCurrentUser(): void {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('currentEmploye');
@@ -59,7 +50,6 @@ export class LoginService {
     }
     this.currentUserSubject.next(null);
   }
-
   login(username: string, password: string): Observable<Employe | null> {
     const url = `${this.authUrl}/login?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
     return this.http.post<LoginResponse>(url, {}).pipe(
@@ -78,11 +68,9 @@ export class LoginService {
       })
     );
   }
-
   isAuthenticated(): boolean {
     return this.getCurrentUser() !== null;
   }
-
   getUserRole(): string | null {
     const user = this.getCurrentUser();
     return user ? user.role : null;

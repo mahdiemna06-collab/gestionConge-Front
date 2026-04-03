@@ -6,7 +6,6 @@ import { EspaceEmploye } from './composants/portailEmploye/espace-employe/espace
 import { authGuard } from './guards/auth.guard';
 import { employeGuard } from './guards/employe.guard';
 import { drhGuard } from './guards/drh.guard';
-
 export const routes: Routes = [
   { path: 'acceuil', component: Acceuil },
   { path: 'login', component: Login },

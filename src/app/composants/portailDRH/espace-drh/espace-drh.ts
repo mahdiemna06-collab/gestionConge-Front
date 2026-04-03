@@ -7,7 +7,6 @@ import { takeUntil } from 'rxjs/operators';
 import { DemandeCongeService, DemandeCongeDTO } from '../../../services/demande-conge';
 import { LoginService, Employe } from '../../../services/login-service';
 import { NotificationService, AppNotification } from '../../../services/notification-service';
-
 @Component({
   selector: 'app-espace-drh',
   standalone: true,
@@ -18,29 +17,23 @@ import { NotificationService, AppNotification } from '../../../services/notifica
 export class EspaceDRH implements OnInit, OnDestroy {
   currentUser: Employe | null = null;
   demandes: DemandeCongeDTO[] = [];
-  motifRefusInput: { [key: number]: string } = {}; // Pour les motifs de refus
-  showRefusMotif: number | null = null; // ✅ AJOUT: Pour afficher/cacher le modal motif
-
+  motifRefusInput: { [key: number]: string } = {}; 
+  showRefusMotif: number | null = null; 
   notifications: AppNotification[] = [];
   unreadCount = 0;
   showNotificationsPanel = false;
-
   private destroy$ = new Subject<void>();
-
   constructor(
     private demandeService: DemandeCongeService,
     private loginService: LoginService,
     private notificationService: NotificationService,
     private router: Router
   ) {}
-
   ngOnInit(): void {
     this.currentUser = this.loginService.getCurrentUser();
     if (this.currentUser) {
       this.refreshDemandes();
       this.reloadNotifications();
-
-      // ✅ Rafraîchir toutes les 30 secondes
       interval(30000)
         .pipe(takeUntil(this.destroy$))
         .subscribe(() => {
@@ -49,23 +42,19 @@ export class EspaceDRH implements OnInit, OnDestroy {
         });
     }
   }
-
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
-
   get userInitials(): string {
     if (!this.currentUser) return 'D';
     const pre = this.currentUser.prenom ? this.currentUser.prenom.charAt(0).toUpperCase() : '';
     const nom = this.currentUser.nom ? this.currentUser.nom.charAt(0).toUpperCase() : '';
     return `${pre}${nom}`;
   }
-
   refreshDemandes(): void {
     this.demandeService.getAllDemandes().subscribe({
       next: (demandes) => {
-        // ✅ Filtrer uniquement les demandes EN_ATTENTE_RH
         this.demandes = demandes.filter(d => d.statut === 'EN_ATTENTE_RH');
       },
       error: (err: any) => {
@@ -73,23 +62,15 @@ export class EspaceDRH implements OnInit, OnDestroy {
       }
     });
   }
-
-  /**
-   * ✅ Validation DRH avec motif de refus
-   */
   validerDRH(id: number, decision: boolean): void {
     const motif = this.motifRefusInput[id] || '';
-
-    // ✅ Vérifier que le motif est rempli si c'est une refus
     if (!decision && !motif.trim()) {
       alert('⚠️ Veuillez entrer un motif de refus.');
       return;
     }
-
     this.demandeService.validerParDRH(id, decision, motif).subscribe({
       next: (updated) => {
         const result = decision ? '✅ VALIDÉE' : '❌ REFUSÉE';
-
         if (decision) {
           this.notificationService.addNotification(
             updated.demandeur_id,
@@ -113,11 +94,10 @@ export class EspaceDRH implements OnInit, OnDestroy {
             );
           }
         }
-
         alert(`Demande #${updated.id} ${result} avec succès.`);
         this.refreshDemandes();
         this.reloadNotifications();
-        delete this.motifRefusInput[id]; // Effacer le motif après soumission
+        delete this.motifRefusInput[id]; 
       },
       error: (err: any) => {
         console.error('Erreur validation DRH :', err);
@@ -125,18 +105,12 @@ export class EspaceDRH implements OnInit, OnDestroy {
       }
     });
   }
-
-  /**
-   * ✅ Notifications via HTTP
-   */
   reloadNotifications(): void {
     if (!this.currentUser) {
       this.notifications = [];
       this.unreadCount = 0;
       return;
     }
-
-    // Récupérer uniquement les notifications non lues comme demandé
     this.notificationService.getUnreadNotifications(this.currentUser.id).subscribe({
       next: (data: AppNotification[]) => {
         this.notifications = data;
@@ -146,8 +120,6 @@ export class EspaceDRH implements OnInit, OnDestroy {
         this.notifications = [];
       }
     });
-
-    // Récupérer le compte des non-lues
     this.notificationService.getUnreadCount(this.currentUser.id).subscribe({
       next: (count: number) => {
         this.unreadCount = count;
@@ -155,42 +127,30 @@ export class EspaceDRH implements OnInit, OnDestroy {
       error: (err: any) => console.error('Erreur compte notifications', err)
     });
   }
-
   toggleNotifications(): void {
     this.showNotificationsPanel = !this.showNotificationsPanel;
     if (this.showNotificationsPanel) {
       this.reloadNotifications();
     }
   }
-
   markNotificationRead(id: number): void {
-    // Suppression immédiate de l'interface (optimistic update)
     this.notifications = this.notifications.filter(n => n.id !== id);
     this.unreadCount = Math.max(0, this.unreadCount - 1);
-
     this.notificationService.markAsRead(id).subscribe({
       next: () => {
-        // Déjà géré localement
       },
       error: (err: any) => console.error('Erreur marquage notification', err)
     });
   }
-
   logout(): void {
     this.loginService.clearCurrentUser();
     this.router.navigate(['/login']).catch((err) => console.error('Navigation error:', err));
   }
-
-  /**
-   * ✅ Visualiser le justificatif PDF (pour les demandes maladie)
-   */
   viewJustificatif(justificatifUrl: string | undefined, typeConge: string | undefined): void {
     if (!justificatifUrl || typeConge !== 'MALADIE') {
       alert('Aucun justificatif disponible.');
       return;
     }
-
-    // Ouvre le justificatif automatiquement dans un nouvel onglet pour lecture/téléchargement
     window.open(`assets/${justificatifUrl}`, '_blank');
   }
 }

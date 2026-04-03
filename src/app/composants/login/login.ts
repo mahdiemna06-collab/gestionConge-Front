@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 import { Subject, interval, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { LoginService, Employe } from '../../services/login-service';
-
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -22,24 +21,20 @@ export class Login implements OnInit, OnDestroy {
   alertMessage = '';
   alertType: 'error' | 'warning' = 'error';
   remainingTime = 30;
-
   private failedAttempts = 0;
   private readonly MAX_ATTEMPTS = 3;
-  private readonly BLOCK_DURATION = 30; // seconds
+  private readonly BLOCK_DURATION = 30; 
   private destroy$ = new Subject<void>();
   private blockTimer?: Subscription;
-
   constructor(
     private fb: FormBuilder,
     private router: Router,
     private loginService: LoginService
   ) {}
-
   ngOnInit(): void {
     this.initializeForm();
     this.loadBlockStatus();
   }
-
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
@@ -47,14 +42,12 @@ export class Login implements OnInit, OnDestroy {
       this.blockTimer.unsubscribe();
     }
   }
-
   private initializeForm(): void {
     this.form = this.fb.group({
       username: ['', [Validators.required]],
       password: ['', [Validators.required]],
     });
   }
-
   private loadBlockStatus(): void {
     const blockData = localStorage.getItem('loginBlock');
     if (blockData) {
@@ -70,7 +63,6 @@ export class Login implements OnInit, OnDestroy {
       }
     }
   }
-
   private startBlockTimer(): void {
     this.blockTimer = interval(1000)
       .pipe(takeUntil(this.destroy$))
@@ -82,7 +74,6 @@ export class Login implements OnInit, OnDestroy {
         }
       });
   }
-
   private unblockInterface(): void {
     this.isBlocked = false;
     this.failedAttempts = 0;
@@ -90,20 +81,16 @@ export class Login implements OnInit, OnDestroy {
     localStorage.removeItem('loginBlock');
     this.enableFormControls();
   }
-
   onSubmit(): void {
     this.showErrors = true;
-
     if (this.form.invalid) {
       this.alertMessage = 'Veuillez remplir tous les champs correctement';
       this.alertType = 'error';
       return;
     }
-
     this.isLoading = true;
     this.disableFormControls();
     const { username, password } = this.form.value;
-
     this.loginService.login(username, password).subscribe({
       next: (user) => {
         this.isLoading = false;
@@ -113,8 +100,6 @@ export class Login implements OnInit, OnDestroy {
           this.showErrors = false;
           this.failedAttempts = 0;
           localStorage.removeItem('loginBlock');
-
-          // Navigate based on user role
           if (user.role === 'DIRECTEUR_RH') {
             this.router.navigate(['/espace-drh']).catch((err) => {
               console.error('Navigation error:', err);
@@ -146,38 +131,26 @@ export class Login implements OnInit, OnDestroy {
       }
     });
   }
-
   private disableFormControls(): void {
     this.form.get('username')?.disable();
     this.form.get('password')?.disable();
   }
-
   private enableFormControls(): void {
     this.form.get('username')?.enable();
     this.form.get('password')?.enable();
   }
-
   private blockInterface(): void {
     this.isBlocked = true;
     this.isLoading = false;
     this.alertMessage = '3 tentatives échouées. Interface bloquée pour 30 secondes.';
     this.alertType = 'error';
     this.remainingTime = this.BLOCK_DURATION;
-
-    // Store block in localStorage
     const expiresAt = Date.now() + this.BLOCK_DURATION * 1000;
     localStorage.setItem('loginBlock', JSON.stringify({ expiresAt }));
-
-    // Show alert
     alert('❌ Accès bloqué!\n\nTrop de tentatives échouées.\n\nVeuillez réessayer dans 30 secondes.');
-
-    // Disable form
     this.disableFormControls();
-
-    // Start countdown
     this.startBlockTimer();
   }
-
   goBack(): void {
     this.router.navigate(['/']).catch((err) => {
       console.error('Navigation error:', err);
