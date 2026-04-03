@@ -1,0 +1,173 @@
+<div class="container">
+  <header class="profile-bar">
+    <div class="profile-content">
+      <i class="fas fa-user-circle profile-icon"></i>
+      <div class="profile-text">
+        <h1>Bonjour, <span class="gradient-text">{{ currentUser?.prenom }} {{ currentUser?.nom }}</span></h1>
+        <p class="subtitle">Gestion de vos demandes de congé</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-notif" (click)="toggleNotifications()">
+        <i class="fas fa-bell"></i>
+        Notifications <span class="notif-count" *ngIf="unreadCount > 0">{{ unreadCount }}</span>
+      </button>
+      <button type="button" class="btn btn-logout" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i> Déconnexion
+      </button>
+    </div>
+  </header>
+
+  <!-- ✅ NOTIFICATIONS PANEL -->
+  <div class="notifications-box" *ngIf="showNotificationsPanel">
+    <div class="notif-header">
+      <h3>💬 Notifications</h3>
+      <button class="btn btn-small" (click)="reloadNotifications()">🔄 Actualiser</button>
+    </div>
+    <div *ngIf="notifications.length > 0; else noNotif">
+      <ul class="notif-list">
+        <li *ngFor="let notif of notifications" [class.unread]="!notif.lu">
+          <div class="notif-item">
+            <div>
+              <p>{{ notif.message }}</p>
+              <small>{{ notif.dateEnvoi | date:'dd/MM/yyyy HH:mm' }}</small>
+            </div>
+            <button class="btn btn-small" (click)="markNotificationRead(notif.id)">✓ Marquer lu</button>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <ng-template #noNotif><p class="no-notif">Aucune notification.</p></ng-template>
+  </div>
+
+  <!-- ✅ SECTION 1: MES DEMANDES DE CONGÉ (en tant que demandeur) -->
+  <section class="demandes-section">
+    <div class="section-header">
+      <h2><i class="fas fa-list me-2"></i>📋 Mes Demandes de Congé</h2>
+      <div class="filter">
+        <label for="statut"><i class="fas fa-filter me-2"></i>Filtrer par statut :</label>
+        <select id="statut" [(ngModel)]="selectedStatut" (change)="onStatutChange()" class="filter-select">
+          <option *ngFor="let statut of statuts" [value]="statut">{{ statut }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="demandes-list" *ngIf="mesDemandes.length > 0; else emptyMesDemandes">
+      <div *ngFor="let demande of mesDemandes" class="demande-card fade-in">
+        <div class="demande-header">
+          <span class="demande-id">#{{ demande.id }}</span>
+          <span class="demande-statut" [ngClass]="'statut-' + (demande.statut ? demande.statut.toLowerCase() : '')">
+            {{ demande.statut }}
+          </span>
+        </div>
+        <div class="demande-body">
+          <p><strong><i class="fas fa-calendar me-2"></i>Dates :</strong> {{ demande.dateDebut | date:'dd/MM/yyyy' }} - {{ demande.dateFin | date:'dd/MM/yyyy' }}</p>
+          <p><strong><i class="fas fa-hourglass-half me-2"></i>Durée :</strong> {{ demande.nbJours }} jour(s)</p>
+          <p><strong><i class="fas fa-briefcase me-2"></i>Type :</strong> {{ demande.typeCongeLibelle }}</p>
+          <p *ngIf="demande.nomRemplacant"><strong><i class="fas fa-user me-2"></i>Remplaçant :</strong> {{ demande.nomRemplacant }}</p>
+          <p *ngIf="demande.justificatifUrl"><strong><i class="fas fa-file-pdf me-2"></i>Justificatif :</strong> {{ demande.justificatifUrl }}</p>
+          <p *ngIf="demande.motifRefus" class="motif-refus">
+            <strong><i class="fas fa-ban me-2"></i>Motif refus :</strong> {{ demande.motifRefus }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #emptyMesDemandes>
+      <div class="empty-state">
+        <i class="fas fa-inbox empty-icon"></i>
+        <p class="empty-text">Aucune demande dans ce statut</p>
+      </div>
+    </ng-template>
+  </section>
+
+  <!-- ✅ SECTION 2: DEMANDES DE REMPLACEMENT (en tant que remplaçant) -->
+  <section class="demandes-remplacement-section" *ngIf="demandesRemplacement.length > 0">
+    <div class="section-header">
+      <h2><i class="fas fa-handshake me-2"></i>👥 Demandes de Remplacement</h2>
+      <p class="subtitle">{{ demandesRemplacement.length }} demande(s) en attente de votre réponse</p>
+    </div>
+
+    <div class="demandes-list">
+      <div *ngFor="let demande of demandesRemplacement" class="demande-card remplacement-card fade-in">
+        <div class="demande-header">
+          <span class="demande-id">#{{ demande.id }}</span>
+          <span class="demande-badge">🔔 EN ATTENTE DE VOTRE RÉPONSE</span>
+        </div>
+        <div class="demande-body">
+          <p><strong><i class="fas fa-user me-2"></i>Demandeur :</strong> {{ demande.nomDemandeur }}</p>
+          <p><strong><i class="fas fa-calendar me-2"></i>Dates :</strong> {{ demande.dateDebut | date:'dd/MM/yyyy' }} - {{ demande.dateFin | date:'dd/MM/yyyy' }}</p>
+          <p><strong><i class="fas fa-hourglass-half me-2"></i>Durée :</strong> {{ demande.nbJours }} jour(s)</p>
+          <p><strong><i class="fas fa-briefcase me-2"></i>Type de congé :</strong> {{ demande.typeCongeLibelle }}</p>
+        </div>
+
+        <div class="demande-actions remplacement-actions">
+          <button class="btn btn-accept" (click)="accepterRemplacement(demande.id)">
+            <i class="fas fa-check me-1"></i>✅ Accepter
+          </button>
+          <button class="btn btn-reject" (click)="refuserRemplacement(demande.id)">
+            <i class="fas fa-times me-1"></i>❌ Refuser
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ✅ SECTION 3: FORMULAIRE DE DEMANDE -->
+  <section class="form-section">
+    <div class="section-header">
+      <h2><i class="fas fa-plus-circle me-2"></i>➕ Demander un Congé</h2>
+    </div>
+    <form (ngSubmit)="submitDemande()" class="demande-form slide-in">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="dateDebut"><i class="fas fa-calendar-alt me-2"></i>Date de début :</label>
+          <input type="date" id="dateDebut" [(ngModel)]="newDemande.date_deb" name="dateDebut" (change)="calculateNbJours()" required>
+        </div>
+        <div class="form-group">
+          <label for="dateFin"><i class="fas fa-calendar-alt me-2"></i>Date de fin :</label>
+          <input type="date" id="dateFin" [(ngModel)]="newDemande.date_fin" name="dateFin" (change)="calculateNbJours()" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="nbJours"><i class="fas fa-hourglass-half me-2"></i>Nombre de jours :</label>
+          <input type="number" id="nbJours" [value]="newDemande.nb_jours" name="nbJours" readonly>
+        </div>
+        <div class="form-group">
+          <label for="typeConge"><i class="fas fa-briefcase me-2"></i>Type de congé :</label>
+          <select id="typeConge" [(ngModel)]="newDemande.type_conge" name="typeConge" required>
+            <option value="">-- Sélectionner --</option>
+            <option *ngFor="let type of typeConges" [value]="type">{{ type }}</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ✅ Certificat médical pour les congés maladie -->
+      <div *ngIf="newDemande.type_conge === 'MALADIE'" class="form-group alert-maladie">
+        <label for="justificatif"><i class="fas fa-file-pdf me-2"></i>📄 Certificat médical (PDF) :</label>
+        <div class="file-upload">
+          <input type="file" id="justificatif" (change)="onFileSelected($event)" accept="application/pdf" class="file-input">
+          <label class="file-label" for="justificatif">
+            {{ uploadedFile ? uploadedFile.name : '📁 Cliquez pour sélectionner un PDF' }}
+          </label>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="remplacant"><i class="fas fa-users me-2"></i>Remplaçant :</label>
+          <select id="remplacant" [(ngModel)]="newDemande.remplacant_id" name="remplacant" required>
+            <option value="0">-- Sélectionner --</option>
+            <option *ngFor="let emp of employes" [value]="emp.id">{{ emp.prenom }} {{ emp.nom }}</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-submit">
+        <i class="fas fa-paper-plane me-2"></i>📤 Soumettre la demande
+      </button>
+    </form>
+  </section>
+</div>

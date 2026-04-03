@@ -1,0 +1,120 @@
+<!-- Login Section -->
+<section class="login-section d-flex align-items-center justify-content-center min-vh-100">
+  <div class="login-container">
+    <div class="login-card">
+      <!-- Header -->
+      <div class="text-center mb-5">
+        <div class="login-icon">
+          <i class="fas fa-lock fa-3x text-primary mb-3"></i>
+        </div>
+        <h1 class="fw-bold gradient-text">RHFlow</h1>
+        <p class="text-muted fs-6">Connexion à votre espace</p>
+      </div>
+
+      <!-- Alert Section -->
+      <div *ngIf="alertMessage" [class]="'alert mb-3 fade-in ' + (alertType === 'error' ? 'alert-danger' : 'alert-warning')" role="alert">
+        <i [class]="'fas me-2 ' + (alertType === 'error' ? 'fa-exclamation-circle' : 'fa-exclamation-triangle')"></i>
+        {{ alertMessage }}
+      </div>
+
+      <!-- Form -->
+      <form (ngSubmit)="onSubmit()" [formGroup]="form" *ngIf="!isBlocked; else blockedTemplate">
+        <!-- Username Field -->
+        <div class="mb-4">
+          <label for="username" class="form-label fw-bold">Nom d'utilisateur</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0">
+              <i class="fas fa-user text-primary"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control border-start-0"
+              id="username"
+              placeholder="Entrez votre nom d'utilisateur"
+              formControlName="username"
+              [class.is-invalid]="showErrors && form.get('username')?.invalid"
+            />
+          </div>
+          <div class="invalid-feedback d-block" *ngIf="showErrors && form.get('username')?.errors?.['required']">
+            <i class="fas fa-times-circle me-2"></i>Le nom d'utilisateur est requis
+          </div>
+        </div>
+
+        <!-- Password Field -->
+        <div class="mb-4">
+          <label for="password" class="form-label fw-bold">Mot de passe</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0">
+              <i class="fas fa-key text-primary"></i>
+            </span>
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              class="form-control border-start-0 border-end-0"
+              id="password"
+              placeholder="Entrez votre mot de passe"
+              formControlName="password"
+              [class.is-invalid]="showErrors && form.get('password')?.invalid"
+            />
+            <button
+              type="button"
+              class="btn btn-light border-start-0"
+              (click)="showPassword = !showPassword"
+            >
+              <i [class]="'fas ' + (showPassword ? 'fa-eye-slash' : 'fa-eye') + ' text-primary'"></i>
+            </button>
+          </div>
+          <div class="invalid-feedback d-block" *ngIf="showErrors && form.get('password')?.errors?.['required']">
+            <i class="fas fa-times-circle me-2"></i>Le mot de passe est requis
+          </div>
+        </div>
+
+
+        <!-- Submit Button -->
+        <button
+          type="submit"
+          class="btn btn-lg w-100 btn-gradient shadow-lg pulse-btn"
+          [disabled]="isLoading || form.invalid"
+        >
+          <span *ngIf="!isLoading">
+            <i class="fas fa-sign-in-alt me-2"></i>Se Connecter
+          </span>
+          <span *ngIf="isLoading">
+            <i class="fas fa-spinner fa-spin me-2"></i>Connexion en cours...
+          </span>
+        </button>
+
+        <!-- Back Button -->
+        <button
+          type="button"
+          class="btn btn-lg w-100 btn-hover mt-3"
+          (click)="goBack()"
+        >
+          <i class="fas fa-arrow-left me-2"></i>Retour
+        </button>
+      </form>
+
+      <!-- Blocked Template -->
+      <ng-template #blockedTemplate>
+        <div class="blocked-container text-center">
+          <div class="blocked-icon mb-4">
+            <i class="fas fa-lock fa-5x text-danger"></i>
+          </div>
+          <h3 class="fw-bold text-danger mb-3">Accès Temporairement Bloqué</h3>
+          <p class="text-muted mb-4">
+            Trop de tentatives de connexion échouées. Veuillez réessayer dans:
+          </p>
+          <div class="countdown-timer mb-4">
+            <span class="fs-2 fw-bold text-primary">{{ remainingTime }}s</span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-lg btn-hover w-100"
+            (click)="goBack()"
+          >
+            <i class="fas fa-arrow-left me-2"></i>Retour à l'accueil
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,137 @@
+<div class="container">
+  <header class="profile-bar">
+    <div class="profile-content">
+      <i class="fas fa-user-shield profile-icon"></i>
+      <div class="profile-text">
+        <h1>Bienvenue, <span class="gradient-text">{{ currentUser?.prenom }} {{ currentUser?.nom }}</span></h1>
+        <p class="subtitle">🔐 Tableau de bord DRH</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-notif" (click)="toggleNotifications()">
+        <i class="fas fa-bell"></i>
+        Notifications <span class="notif-count" *ngIf="unreadCount > 0">{{ unreadCount }}</span>
+      </button>
+      <button class="btn btn-logout" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i> Déconnexion
+      </button>
+    </div>
+  </header>
+
+  <!-- ✅ NOTIFICATIONS PANEL -->
+  <div class="notifications-box" *ngIf="showNotificationsPanel">
+    <div class="notif-header">
+      <h3>💬 Notifications</h3>
+      <button class="btn btn-small" (click)="reloadNotifications()">🔄 Actualiser</button>
+    </div>
+    <div *ngIf="notifications.length > 0; else noNotif">
+      <ul class="notif-list">
+        <li *ngFor="let notif of notifications" [class.unread]="!notif.lu">
+          <div class="notif-item">
+            <div>
+              <p>{{ notif.message }}</p>
+              <small>{{ notif.dateEnvoi | date:'dd/MM/yyyy HH:mm' }}</small>
+            </div>
+            <button class="btn btn-small" (click)="markNotificationRead(notif.id)">✓ Marquer lu</button>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <ng-template #noNotif>
+      <p class="no-notif">Aucune notification.</p>
+    </ng-template>
+  </div>
+
+  <!-- ✅ SECTION: DEMANDES EN ATTENTE DRH -->
+  <section class="demandes-section">
+    <div class="section-header">
+      <h2><i class="fas fa-list-check me-2"></i>📋 Demandes en Attente de Validation</h2>
+      <p class="subtitle">{{ demandes.length }} demande(s) à traiter</p>
+    </div>
+
+    <div *ngIf="demandes.length > 0; else emptyState">
+      <div class="demande-card" *ngFor="let demande of demandes">
+        <div class="demande-header">
+          <span class="demande-id">#{{ demande.id }}</span>
+          <span class="demande-statut statut-en_attente_rh">🕐 EN_ATTENTE_RH</span>
+        </div>
+
+        <div class="demande-body">
+          <div class="demande-info-grid">
+            <div class="info-item">
+              <strong><i class="fas fa-user me-2"></i>Demandeur :</strong>
+              <span>{{ demande.nomDemandeur }}</span>
+            </div>
+            <div class="info-item">
+              <strong><i class="fas fa-calendar me-2"></i>Dates :</strong>
+              <span>{{ demande.dateDebut | date:'dd/MM/yyyy' }} - {{ demande.dateFin | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="info-item">
+              <strong><i class="fas fa-hourglass-half me-2"></i>Durée :</strong>
+              <span>{{ demande.nbJours }} jour(s)</span>
+            </div>
+            <div class="info-item">
+              <strong><i class="fas fa-briefcase me-2"></i>Type :</strong>
+              <span>{{ demande.typeCongeLibelle }}</span>
+            </div>
+            <div class="info-item">
+              <strong><i class="fas fa-user-tie me-2"></i>Remplaçant :</strong>
+              <span>{{ demande.nomRemplacant || 'N/A' }}</span>
+            </div>
+          </div>
+
+          <!-- ✅ Afficher le justificatif pour les congés maladie -->
+          <div *ngIf="demande.typeCongeLibelle === 'MALADIE' && demande.justificatifUrl" class="justificatif-section">
+            <p>
+              <strong><i class="fas fa-file-pdf me-2"></i>📄 Certificat médical :</strong>
+              <button class="btn btn-link" (click)="viewJustificatif(demande.justificatifUrl, demande.typeCongeLibelle)">
+                👁️ Consulter ({{ demande.justificatifUrl }})
+              </button>
+            </p>
+          </div>
+        </div>
+
+        <!-- ✅ Actions DRH avec motif de refus -->
+        <div class="demande-actions drh-actions">
+          <button class="btn btn-accept" (click)="validerDRH(demande.id, true)">
+            <i class="fas fa-check me-1"></i>✅ Valider
+          </button>
+
+          <!-- ✅ Bouton Refuser avec motif -->
+          <div class="refuser-group">
+            <button class="btn btn-reject" type="button" (click)="showRefusMotif = showRefusMotif === demande.id ? null : demande.id">
+              <i class="fas fa-times me-1"></i>❌ Refuser
+            </button>
+
+            <!-- ✅ Champ motif de refus (apparaît au clic) -->
+            <div *ngIf="showRefusMotif === demande.id" class="motif-input-group">
+              <textarea
+                [(ngModel)]="motifRefusInput[demande.id]"
+                placeholder="Motif du refus (obligatoire)..."
+                class="motif-textarea"
+                rows="3"></textarea>
+              <div class="motif-actions">
+                <button class="btn btn-small btn-reject" (click)="validerDRH(demande.id, false)">
+                  📤 Confirmer le refus
+                </button>
+                <button class="btn btn-small btn-cancel" (click)="showRefusMotif = null">
+                  ✕ Annuler
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #emptyState>
+      <div class="empty-state">
+        <i class="fas fa-inbox empty-icon"></i>
+        <p class="empty-text">✅ Aucune demande en attente à traiter.</p>
+      </div>
+    </ng-template>
+  </section>
+</div>
+
+<!-- ✅ Variables de contrôle (à ajouter au composant .ts) -->
+<ng-container *ngIf="false">{{ showRefusMotif }}</ng-container>
